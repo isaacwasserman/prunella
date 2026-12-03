@@ -148,23 +148,35 @@ export function getMessagePartIdentity({
 	);
 }
 
-export function attachIdsToParts({
-	messages,
-	messageIndex,
-}: { messages: ModelMessage[]; messageIndex: number }): IdentifiablePart[] {
-	const parts = partsOf(getMessageByIndex({ messages, messageIndex }));
-	return parts.map((part, partIndex) => ({
-		...part,
-		id: getMessagePartIdentity({ messages, messageIndex, partIndex }),
-	}));
-}
-
+/**
+ * Gives each part an ID that is unique in the conversation. Two parts can
+ * have the same content and neighbors (for example two runs of empty
+ * reasoning parts), so a repeated identity gets its occurrence number. The
+ * first occurrence keeps the plain identity, and parts are numbered from the
+ * start, so appending messages does not change earlier IDs.
+ */
 export function attachIdsToMessages(
 	messages: ModelMessage[],
 ): IdentifiableMessage[] {
+	const occurrences = new Map<string, number>();
 	return messages.map((message, messageIndex) => ({
 		id: getMessageIdentity({ messages, messageIndex }),
-		parts: attachIdsToParts({ messages, messageIndex }),
+		parts: partsOf(message).map((part, partIndex) => {
+			const identity = getMessagePartIdentity({
+				messages,
+				messageIndex,
+				partIndex,
+			});
+			const occurrence = occurrences.get(identity) ?? 0;
+			occurrences.set(identity, occurrence + 1);
+			return {
+				...part,
+				id:
+					occurrence === 0
+						? identity
+						: shortHashString(`${identity}#${occurrence}`),
+			};
+		}),
 		raw: message,
 	}));
 }

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ModelMessage } from "ai";
+import { getPartIdsInSpan } from "./compaction";
 import { attachIdsToMessages } from "./utils";
 
 const conversation: ModelMessage[] = [
@@ -95,4 +96,59 @@ test("the same text after different messages gets different IDs", () => {
 	];
 
 	expect(new Set(ids(repeated)).size).toBe(4);
+});
+
+const emptyReasoning = { type: "reasoning", text: "" } as const;
+
+const repeatedParts: ModelMessage[] = [
+	{ role: "user", content: "go" },
+	{
+		role: "assistant",
+		content: [
+			emptyReasoning,
+			emptyReasoning,
+			{ type: "text", text: "a" },
+			emptyReasoning,
+			emptyReasoning,
+			{ type: "text", text: "b" },
+		],
+	},
+	{ role: "user", content: "next" },
+];
+
+test("parts with the same content and neighbors get different IDs", () => {
+	expect(new Set(ids(repeatedParts)).size).toBe(8);
+});
+
+test("a repeated part keeps its ID when messages are appended", () => {
+	const appended = [
+		...repeatedParts,
+		{ role: "assistant", content: "done" } satisfies ModelMessage,
+	];
+
+	expect(ids(appended).slice(0, 8)).toEqual(ids(repeatedParts));
+});
+
+test("a span over repeated parts lists each part once and ends", () => {
+	const messages = attachIdsToMessages(repeatedParts);
+	const all = ids(repeatedParts);
+
+	expect(
+		getPartIdsInSpan({
+			span: { firstPartId: all[1]!, lastPartId: all[7]! },
+			messages,
+		}),
+	).toEqual(all.slice(1));
+});
+
+test("a span whose last part comes before its first part ends at the last part of the conversation", () => {
+	const messages = attachIdsToMessages(repeatedParts);
+	const all = ids(repeatedParts);
+
+	expect(
+		getPartIdsInSpan({
+			span: { firstPartId: all[5]!, lastPartId: all[2]! },
+			messages,
+		}),
+	).toEqual(all.slice(5));
 });

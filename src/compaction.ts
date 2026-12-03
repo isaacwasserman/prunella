@@ -193,16 +193,28 @@ export function mergeSpans({
 	return merged;
 }
 
+/**
+ * The IDs from a span's first part to its last part, in order. The walk goes
+ * by position, so it ends at the last part of the conversation even when the
+ * span's last part is not after its first part.
+ */
 export function getPartIdsInSpan({
 	span,
 	messages,
 }: { span: PartSpan; messages: IdentifiableMessage[] }): string[] {
+	const first = getPartIndex({ messages, id: span.firstPartId });
 	const ids: string[] = [];
-	let current: string | null = span.firstPartId;
-	while (current) {
-		ids.push(current);
-		if (current === span.lastPartId) break;
-		current = getNextPartId({ partId: current, messages });
+	for (let mi = first.messageIndex; mi < messages.length; mi++) {
+		const parts = messages[mi]!.parts;
+		for (
+			let pi = mi === first.messageIndex ? first.partIndex : 0;
+			pi < parts.length;
+			pi++
+		) {
+			const id = parts[pi]!.id;
+			ids.push(id);
+			if (id === span.lastPartId) return ids;
+		}
 	}
 	return ids;
 }
