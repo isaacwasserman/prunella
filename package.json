@@ -1,6 +1,6 @@
 {
   "name": "prunella",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Context management for AI SDK agents: selective pruning, observations, and reflections within a token limit",
   "repository": {
     "type": "git",
