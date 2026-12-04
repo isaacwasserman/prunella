@@ -2,21 +2,16 @@ import { createHash } from "node:crypto";
 import type { ModelMessage } from "ai";
 import { urlAlphabet } from "nanoid";
 
-type Part = Exclude<ModelMessage["content"], string>[number];
+export type Part = Exclude<ModelMessage["content"], string>[number];
 
 export type IdentifiablePart = Part & {
 	id: string;
 };
 
 export type IdentifiableMessage = {
-	id: string;
 	raw: ModelMessage;
 	parts: IdentifiablePart[];
 };
-
-export function hashString(str: string): string {
-	return createHash("sha256").update(str).digest("hex");
-}
 
 // Gives a deterministic nanoid-style ID: the same input always gives the same ID.
 export function shortHashString(str: string, size = 8): string {
@@ -26,43 +21,6 @@ export function shortHashString(str: string, size = 8): string {
 		id += urlAlphabet[bytes[i]! & 63];
 	}
 	return id;
-}
-
-export function getMessageByIndex({
-	messages,
-	messageIndex,
-}: { messages: ModelMessage[]; messageIndex: number }): ModelMessage {
-	const message = messages[messageIndex];
-	if (!message) {
-		throw new Error(
-			`Looked for message at index ${messageIndex} but none was found.`,
-		);
-	}
-	return message;
-}
-
-export function getPartByIndex({
-	messages,
-	messageIndex,
-	partIndex,
-}: { messages: ModelMessage[]; messageIndex: number; partIndex: number }) {
-	const message = getMessageByIndex({ messages, messageIndex });
-	const content = message.content;
-	if (!Array.isArray(content)) {
-		if (partIndex > 0) {
-			throw new Error(
-				`Looked for message part at index ${messageIndex} but message content is not an array.`,
-			);
-		}
-		return content;
-	}
-	const part = content[partIndex];
-	if (!part) {
-		throw new Error(
-			`Looked for message part at index ${partIndex} but none was found.`,
-		);
-	}
-	return part;
 }
 
 /** A message's parts; string content is one text part. */
@@ -109,24 +67,6 @@ function canonicalMessage(message: ModelMessage | null): unknown {
 	return { role: message.role, parts: partsOf(message).map(canonicalPart) };
 }
 
-export function getMessageIdentity({
-	messages,
-	messageIndex,
-}: { messages: ModelMessage[]; messageIndex: number }): string {
-	const previousMessage =
-		messageIndex > 0
-			? getMessageByIndex({ messages, messageIndex: messageIndex - 1 })
-			: null;
-	const targetMessage = getMessageByIndex({
-		messages,
-		messageIndex,
-	});
-	return hashString(
-		JSON.stringify(canonicalMessage(previousMessage)) +
-			JSON.stringify(canonicalMessage(targetMessage)),
-	);
-}
-
 export function getMessagePartIdentity({
 	messages,
 	messageIndex,
@@ -136,11 +76,8 @@ export function getMessagePartIdentity({
 	messageIndex: number;
 	partIndex: number;
 }): string {
-	const previousMessage =
-		messageIndex > 0
-			? getMessageByIndex({ messages, messageIndex: messageIndex - 1 })
-			: null;
-	const parts = partsOf(getMessageByIndex({ messages, messageIndex }));
+	const previousMessage = messageIndex > 0 ? messages[messageIndex - 1]! : null;
+	const parts = partsOf(messages[messageIndex]!);
 	return shortHashString(
 		JSON.stringify(canonicalMessage(previousMessage)) +
 			JSON.stringify(canonicalPart(parts[partIndex - 1] ?? null)) +
@@ -160,7 +97,6 @@ export function attachIdsToMessages(
 ): IdentifiableMessage[] {
 	const occurrences = new Map<string, number>();
 	return messages.map((message, messageIndex) => ({
-		id: getMessageIdentity({ messages, messageIndex }),
 		parts: partsOf(message).map((part, partIndex) => {
 			const identity = getMessagePartIdentity({
 				messages,
@@ -178,14 +114,6 @@ export function attachIdsToMessages(
 			};
 		}),
 		raw: message,
-	}));
-}
-
-export function stripIdsFromMessages(
-	messages: IdentifiableMessage[],
-): ModelMessage[] {
-	return messages.map((message) => ({
-		...message.raw,
 	}));
 }
 

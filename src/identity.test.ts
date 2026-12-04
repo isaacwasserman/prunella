@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import type { ModelMessage } from "ai";
-import { getPartIdsInSpan } from "./compaction";
 import { attachIdsToMessages } from "./utils";
 
 const conversation: ModelMessage[] = [
@@ -127,28 +126,4 @@ test("a repeated part keeps its ID when messages are appended", () => {
 	];
 
 	expect(ids(appended).slice(0, 8)).toEqual(ids(repeatedParts));
-});
-
-test("a span over repeated parts lists each part once and ends", () => {
-	const messages = attachIdsToMessages(repeatedParts);
-	const all = ids(repeatedParts);
-
-	expect(
-		getPartIdsInSpan({
-			span: { firstPartId: all[1]!, lastPartId: all[7]! },
-			messages,
-		}),
-	).toEqual(all.slice(1));
-});
-
-test("a span whose last part comes before its first part ends at the last part of the conversation", () => {
-	const messages = attachIdsToMessages(repeatedParts);
-	const all = ids(repeatedParts);
-
-	expect(
-		getPartIdsInSpan({
-			span: { firstPartId: all[5]!, lastPartId: all[2]! },
-			messages,
-		}),
-	).toEqual(all.slice(5));
 });

@@ -1,7 +1,7 @@
 {
   "name": "prunella",
   "version": "0.3.0",
-  "description": "Policy-driven pruning of AI SDK conversation messages, with a recall tool to restore pruned parts",
+  "description": "Context management for AI SDK agents: selective pruning, observations, and reflections within a token limit",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/isaacwasserman/prunella.git"
@@ -31,12 +31,15 @@
     "format": "biome format --write src/"
   },
   "devDependencies": {
+    "@ai-sdk/amazon-bedrock": "5.0.94",
+    "@aws-sdk/credential-providers": "^3.1184.0",
     "@biomejs/biome": "^1.9.4",
     "@changesets/cli": "^2.30.0",
     "@tokenxl/count": "^0.1.0",
     "@types/bun": "latest",
     "@types/node": "^26.3.0",
-    "ai": "^7.0.0",
+    "ai": "7.0.114",
+    "prunella-legacy": "npm:prunella@0.3.0",
     "typescript": "^5.7.0"
   },
   "peerDependencies": {
