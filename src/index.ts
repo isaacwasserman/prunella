@@ -33,7 +33,11 @@ import {
 	renderConversation,
 } from "./render";
 import type { RuntimeConfig } from "./runtime-config";
-import { type IdentifiableMessage, attachIdsToMessages } from "./utils";
+import {
+	type IdentifiableMessage,
+	attachIdsToMessages,
+	partsOf,
+} from "./utils";
 import {
 	type MemoryWriter,
 	countTextTokens,
@@ -53,6 +57,26 @@ export type { RuntimeConfig } from "./runtime-config";
 export type { MemoryWriter, ObserveInput, ReflectInput } from "./writer";
 export { applyMemoryEvent, createMemoryState } from "./memory";
 export { createMemoryWriter } from "./writer";
+
+/**
+ * The part IDs that `prepare` gives `messages`, by message and part index, so
+ * a host can find the part that an ID in a `MemoryState` names. String content
+ * is one part. Pass the `getMessageDate` that the Prunella instance has.
+ */
+export function identifyParts(
+	messages: ModelMessage[],
+	options?: { getMessageDate?: (message: ModelMessage) => Date | undefined },
+): string[][] {
+	const getMessageDate = options?.getMessageDate;
+	const dated = getMessageDate
+		? addDateLines(messages, getMessageDate)
+		: messages;
+	return attachIdsToMessages(dated).map((message, i) => {
+		const ids = message.parts.map((part) => part.id);
+		/* A date line is a new first part, which `messages` does not have. */
+		return ids.slice(ids.length - partsOf(messages[i]!).length);
+	});
+}
 
 /** Saves one `MemoryState` for each session, with a version for compare-and-set. */
 export type MemoryStorage<TConfig extends RuntimeConfig = undefined> = {

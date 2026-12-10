@@ -24,7 +24,7 @@ export function shortHashString(str: string, size = 8): string {
 }
 
 /** A message's parts; string content is one text part. */
-function partsOf(message: ModelMessage): Part[] {
+export function partsOf(message: ModelMessage): Part[] {
 	return typeof message.content === "string"
 		? [{ type: "text", text: message.content }]
 		: message.content;
