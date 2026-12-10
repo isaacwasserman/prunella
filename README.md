@@ -121,6 +121,8 @@ const storage: MemoryStorage<Config> = {
 
 A state is JSON. One row with a `jsonb` column and an integer version is enough. Every change is an event that `applyMemoryEvent` applies. When `save` returns false, Prunella loads the state again and applies the same events again. An event that no longer fits (a claim of parts that another run took, or an activation whose inputs changed) is skipped. So several runs and processes can share a session.
 
+A state names message parts by ID. An ID comes from the part's content and its place in the conversation, so it stays the same from one request to the next. To find the part that an ID names, call `identifyParts(messages)`: it returns the IDs that `prepare` gives the messages, by message and part index. When the instance has `getMessageDate`, pass it too.
+
 ## Background jobs
 
 A job is plain data: an observation carries its transcript and prior observations, and a reflection carries the records it rewrites. A job first claims its record. A claim of parts or records that another run holds is rejected, so the same work never runs twice. A claim that is not finished within `leaseMs` (10 minutes) is released. A job that fails marks its record `failed`. No new job of the same kind starts until `retryAfterMs` (5 minutes) has passed, so a model that is down is not called on every step.

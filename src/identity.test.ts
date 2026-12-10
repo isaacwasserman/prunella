@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import type { ModelMessage } from "ai";
+import { identifyParts } from "./index";
+import { addDateLines } from "./render";
 import { attachIdsToMessages } from "./utils";
 
 const conversation: ModelMessage[] = [
@@ -126,4 +128,28 @@ test("a repeated part keeps its ID when messages are appended", () => {
 	];
 
 	expect(ids(appended).slice(0, 8)).toEqual(ids(repeatedParts));
+});
+
+test("identifyParts returns the IDs that prepare uses, by message and part index", () => {
+	expect(identifyParts(conversation)).toEqual(
+		attachIdsToMessages(conversation).map((message) =>
+			message.parts.map((part) => part.id),
+		),
+	);
+});
+
+test("identifyParts leaves out the date line that getMessageDate adds", () => {
+	const getMessageDate = () => new Date("2026-12-08T09:31:00Z");
+	const messages: ModelMessage[] = [
+		{ role: "user", content: [{ type: "text", text: "Look it up" }] },
+		...conversation.slice(1),
+	];
+	const identified = identifyParts(messages, { getMessageDate });
+	expect(identified.map((ids) => ids.length)).toEqual(
+		messages.map((message) =>
+			typeof message.content === "string" ? 1 : message.content.length,
+		),
+	);
+	const dated = attachIdsToMessages(addDateLines(messages, getMessageDate));
+	expect(identified[0]).toEqual([dated[0]!.parts[1]!.id]);
 });
